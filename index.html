@@ -125,7 +125,7 @@ function render(){
   <label>اسم المحاضرة</label><input id="ln" placeholder="مثال: محاضرة 3 – الفصل الثاني">
   <label>الملف (PDF / صورة / نص)</label><input type="file" id="lf">
   <button class="b g" onclick="upLec()" ${S.busy?'disabled':''}>${S.busy?'جاري الرفع...':'رفع'}</button><p class="err">${esc(S.msg)}</p></div>
-  <div class="card"><h3>المحاضرات المرفوعة</h3>${S.subj?(lecList().map(l=>`<div>📄 ${esc(l.name)}</div>`).join('')||'<p class="mu">مفيش محاضرات للمادة دي لسه.</p>'):'<p class="mu">اختار مادة.</p>'}
+  <div class="card"><h3>المحاضرات المرفوعة</h3>${S.subj?(lecList().map(l=>`<div class="lec">📄 <span style="flex:1">${esc(l.name)}</span><button class="b o" onclick="openLec('${l.id}')">فتح</button>${S.local?`<button class="b o" onclick="delLec('${l.id}')">🗑</button>`:''}</div>`).join('')||'<p class="mu">مفيش محاضرات للمادة دي لسه.</p>'):'<p class="mu">اختار مادة.</p>'}
   ${S.cfg.drive?`<a class="b o" href="${esc(S.cfg.drive)}" target="_blank" rel="noopener">فتح الدرايف الأساسي</a>`:''}</div>`;return}
  if(v==='hard'){
   const zone=(k,t,h)=>`<div class='card'><h3>${t}</h3><p class='mu'>${h}</p><input type='file' accept='image/*' multiple id='fl${k}' style='display:none' onchange="addImgs('${k}',this)"><input type='file' accept='image/*' capture='environment' id='cm${k}' style='display:none' onchange="addImgs('${k}',this)"><button class='b o' onclick="$('fl${k}').click()">🖼️ اختار صور</button> <button class='b o' onclick="$('cm${k}').click()">📷 تصوير</button><div class='chips' id='th${k}'></div><textarea id='tx${k}' rows='2' placeholder='أو اكتبه هنا'></textarea></div>`;
@@ -165,13 +165,18 @@ const tg=id=>{S.sel.has(id)?S.sel.delete(id):S.sel.add(id)};
 
 async function saveLink(k){
  const u=$('lk').value.trim();if(u&&!/^https:\/\//.test(u)){S.msg='لازم الرابط يبدأ بـ https://';return render()}
+ if(S.local||!S.db){S.cfg[k]=u;S.msg=lsSet('mz_cfg',S.cfg)?'تم الحفظ على جهازك ✅':'مش قادر أحفظ على الجهاز';return render()}
  try{S.cfg[k]=u;await S.db.doc('config/links').set(S.cfg);S.msg='تم الحفظ ✅'}catch(e){S.msg='مش قادر أحفظ: '+(e.message||e.code)}render()}
 
 async function upLec(){
  const n=$('ln').value.trim(),f=$('lf').files[0];
  if(!S.subj||!n||!f){S.msg='اختار المادة واكتب الاسم وحط الملف';return render()}
- if(!S.assets||!S.db){S.msg='الرفع متاح للأعضاء المصرح لهم فقط. اطلب من الأدمن صلاحية.';return render()}
  S.busy=true;S.msg='';render();
+ if(S.local||!S.assets||!S.db){try{let text='';if(/text|markdown|json|csv/.test(f.type)||/\.(txt|md)$/i.test(f.name))text=(await f.text()).slice(0,60000);
+   const rec={id:String(Date.now()),subject:S.subj,name:n,type:f.type,text,blob:f,by:''};
+   try{await idbTx('readwrite',st=>st.put(rec))}catch(e){if(f.size>1500000)throw new Error('الملف كبير والمتصفح مش بيسمح بتخزينه');const r2={...rec,blob:undefined},a=lsGet('mz_lec')||[];a.push(r2);if(!lsSet('mz_lec',a))throw new Error('مفيش مساحة تخزين كفاية')}
+   await loadLocal();S.msg='تم حفظ المحاضرة على جهازك ✅'}catch(e){S.msg='فشل الحفظ: '+(e.message||e)}
+  S.busy=false;return render()}
  try{const a=await S.assets.upload(f);let text='';
   if(/text|markdown|json|csv/.test(f.type)||/\.(txt|md)$/i.test(f.name))text=(await f.text()).slice(0,60000);
   await S.db.doc('lectures/'+Date.now()).set({subject:S.subj,name:n,url:a.url,type:f.type,text,by:(S.me&&S.me.name)||''});
@@ -362,14 +367,30 @@ const geminiSample={async json(p,o){let k=GEMINI_KEY.startsWith('__')?localStora
   if(!t){errs.push(m+': رد فاضي '+((j.promptFeedback&&j.promptFeedback.blockReason)||(j.candidates&&j.candidates[0]&&j.candidates[0].finishReason)||''));continue}
   try{return JSON.parse(t.replace(/^\s*```json\s*|```\s*$/g,''))}catch(e){errs.push(m+': الرد مش JSON صالح');continue}}
  throw new Error('Gemini: '+errs.join(' | '))}};
+const IDBO=()=>new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('no idb'));const q=indexedDB.open('mozakerty',1);q.onupgradeneeded=()=>q.result.createObjectStore('lec',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+const idbTx=async(mode,fn)=>{const d=await IDBO();return new Promise((res,rej)=>{const t=d.transaction('lec',mode),st=t.objectStore('lec'),r=fn(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})};
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+async function loadLocal(){let rows=[];try{rows=await idbTx('readonly',st=>st.getAll())||[]}catch(e){rows=lsGet('mz_lec')||[]}
+ S.lects=rows.sort((a,b)=>String(a.id).localeCompare(String(b.id)))}
+async function openLec(id){const l=S.lects.find(x=>x.id===id);if(!l)return;
+ if(l.blob){const u=URL.createObjectURL(l.blob);window.open(u,'_blank')||(location.href=u)}
+ else if(l.url&&l.url!=='local')window.open(l.url,'_blank');
+ else{const u=URL.createObjectURL(new Blob([l.text||''],{type:'text/plain;charset=utf-8'}));window.open(u,'_blank')}}
+async function delLec(id){if(!confirm('تمسح المحاضرة دي من جهازك؟'))return;try{await idbTx('readwrite',st=>st.delete(id))}catch(e){const a=(lsGet('mz_lec')||[]).filter(x=>x.id!==id);lsSet('mz_lec',a)}await loadLocal();render()}
+async function localInit(){S.local=true;S.owner=true;S.cfg=lsGet('mz_cfg')||{};
+ if(!S.dl)S.dl={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+ await loadLocal();render()}
 (async()=>{
  render();
- try{if(!window.claude){S.sample=geminiSample;render();return}
-  const u=await claude.use('user');if(u){S.owner=await u.isOwner()}
-  S.sample=await claude.use('sample');S.assets=await claude.use('assets');S.dl=await claude.use('downloads');S.db=await claude.use('db');
-  render();
-  if(S.db){S.db.collection('lectures').onSnapshot(s=>{S.lects=s.docs.map(d=>({id:d.id,...d.data()}));if(['upload','hard'].includes(S.view)&&!S.busy&&!S.steps)render()},()=>{});
-   S.db.doc('config/links').onSnapshot(d=>{S.cfg=(d.exists&&d.data())||{}},()=>{})}
+ try{
+  if(!window.claude){S.sample=geminiSample}
+  else{const u=await claude.use('user');if(u){S.owner=await u.isOwner()}
+   S.sample=await claude.use('sample');S.assets=await claude.use('assets');S.dl=await claude.use('downloads');S.db=await claude.use('db');
+   render();
+   if(S.db){S.db.collection('lectures').onSnapshot(s=>{S.lects=s.docs.map(d=>({id:d.id,...d.data()}));if(['upload','hard'].includes(S.view)&&!S.busy&&!S.steps)render()},()=>{});
+    S.db.doc('config/links').onSnapshot(d=>{S.cfg=(d.exists&&d.data())||{}},()=>{})}}
  }catch(e){}
+ if(!S.sample)S.sample=geminiSample;
+ if(!S.db||!S.assets)await localInit();
 })();
 </script></body></html>
