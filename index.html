@@ -56,6 +56,35 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;bac
 @keyframes wig{to{transform:rotate(-16deg) translateY(-2px)}}
 a.tile{display:block;text-decoration:none}
 .star{background:#f59e0b;color:#fff;border-radius:99px;font-size:11px;padding:2px 8px;margin-right:6px;white-space:nowrap}
+
+/* hanging polaroids */
+.hang{position:relative;margin:18px -16px 10px;padding:14px 16px 48px;scroll-snap-type:x proximity;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.hang::-webkit-scrollbar{display:none}
+.hang .str{position:absolute;left:0;right:0;top:20px;height:34px;border-top:2px solid #c9cec6;border-radius:50% 50% 0 0/100% 100% 0 0;pointer-events:none}
+.hang .row{display:flex;gap:18px;align-items:flex-start;width:max-content;min-width:100%;justify-content:flex-start;position:relative;padding:34px 22px 6px}
+.pol{position:relative;width:176px;flex:0 0 auto;background:#fff;border:1px solid #dfe3da;border-radius:22px;padding:10px 10px 12px;box-shadow:0 14px 28px #1a3a2218;text-align:right;color:var(--tx);cursor:pointer;font:inherit;display:block;text-decoration:none;transition:transform .25s}
+.pol{scroll-snap-align:center;--r:0deg;--y:0px;transform:rotate(var(--r)) translateY(var(--y));transform-origin:50% -12px;-webkit-tap-highlight-color:transparent;transition:transform .25s,box-shadow .25s}
+.pol:nth-child(5n+1){--r:-5deg;--y:10px}.pol:nth-child(5n+2){--r:3deg;--y:-2px}.pol:nth-child(5n+3){--r:-1.5deg;--y:-8px}.pol:nth-child(5n+4){--r:4deg;--y:2px}.pol:nth-child(5n+5){--r:-3.5deg;--y:8px}
+@keyframes swing{0%{transform:rotate(var(--r)) translateY(var(--y))}25%{transform:rotate(calc(var(--r) + 6deg)) translateY(-8px)}55%{transform:rotate(calc(var(--r) - 4deg)) translateY(-8px)}80%{transform:rotate(calc(var(--r) + 2deg)) translateY(-8px)}100%{transform:rotate(0deg) translateY(-8px)}}
+@media(hover:hover){.pol:hover{animation:swing .9s ease-out forwards;box-shadow:0 22px 38px #1a3a2230}}
+.pol:active{animation:none!important;transform:rotate(0deg) translateY(2px) scale(.95)!important;box-shadow:0 6px 12px #1a3a2226;transition:transform .08s}
+.pol:focus-visible{outline:3px solid var(--pr);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.pol:hover{animation:none;transform:rotate(0) translateY(-6px)}}
+.pol .acts2 button:active{transform:scale(.92)}
+.pol::before{content:'';position:absolute;top:-16px;left:50%;margin-left:-10px;width:20px;height:28px;border-radius:5px;background:var(--pr);border:1.5px solid #0b3d1f;box-shadow:inset 0 -2px 0 #0003}
+.pol::after{content:'';position:absolute;top:-8px;left:50%;margin-left:-3px;width:6px;height:6px;border-radius:50%;background:#fff}
+.pol .ph{height:132px;border-radius:14px;overflow:hidden;display:block;margin-top:6px;position:relative;background:#e9efe6}
+.pol .ph svg,.pol .ph img{width:100%;height:100%;display:block;object-fit:cover}
+.pol b{display:block;font-size:15px;margin:8px 2px 0;line-height:1.35;min-height:40px}
+.pol small{display:block;color:var(--mu);font-size:12px;margin:0 2px}
+.pol .acts2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pol .acts2 button{flex:1;border:1px solid #cfd6cb;background:#fff;border-radius:99px;padding:5px 6px;font:inherit;font-size:13px;cursor:pointer;color:var(--tx);min-width:44px}
+.pol .acts2 button.op{background:var(--pr);color:#fff;border-color:#0b3d1f}
+.pol.sel{outline:3px solid var(--pr);outline-offset:2px}
+.pol.sel .ph::after{content:'✓';position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:50%;background:var(--pr);color:#fff;display:grid;place-items:center;font-weight:900}
+main{padding-bottom:90px}
+@media(min-width:641px){.pol{width:150px}.hang .row{gap:14px}}
+@media(max-width:640px){.pol{width:156px}.pol .ph{height:116px}}
 </style><link href='https://fonts.googleapis.com/css2?family=Caveat&family=Aref+Ruqaa&display=swap' rel='stylesheet'></head><body><div class='deco'><span style='left:6%;top:12%'>🎓</span><span style='left:84%;top:22%;animation-delay:-3s'>📜</span><span style='left:12%;top:70%;animation-delay:-5s'>⭐</span><span style='left:88%;top:64%;animation-delay:-2s'>🎉</span><span style='left:48%;top:90%;animation-delay:-6s'>🎓</span><span style='left:70%;top:6%;animation-delay:-4s'>✨</span></div><main id="app"></main>
 <a class="wa" href="https://wa.me/201067047138" target="_blank" rel="noopener">💬 اسأل ليدر الدفعة</a>
 <script>
@@ -93,6 +122,40 @@ const back=()=>`<button class="back" onclick="go(S.view==='rescue'?'subj':'home'
 const subjChips=()=>`<div class='chips'><span class='chip on'>${esc(S.subj)}</span></div>`;
 const lecList=()=>S.lects.filter(l=>l.subject===S.subj);
 
+
+const KW=[[/محاسب/,'🧾'],[/إحصاء|احصاء|stat/i,'📊'],[/استراتيج/,'🎯'],[/إلكتروني|الكتروني|ويب|web/i,'🌐'],[/موارد|بشري/,'👥'],[/سكشن|section|تمارين|تطبيق/i,'✏️'],[/ملخص|summary/i,'📝'],[/امتحان|exam|مراجع|نماذج|quiz|كويز/i,'📚'],[/بيانات|data|database|sql/i,'🗄️'],[/شبك|network/i,'🔗'],[/برمج|code|program/i,'💻'],[/تحليل|analy/i,'🔍'],[/تصميم|design/i,'🎨'],[/أمن|امن|security/i,'🔒'],[/ذكاء|ai\\b/i,'🤖'],[/إدار|ادار|management/i,'🏢'],[/تسويق|market/i,'📣'],[/مالي|finance/i,'💰'],[/قرار|decision/i,'⚖️'],[/نظم|system/i,'🧩']];
+const GR=[['#12b45a','#a7f3c4'],['#0ea5e9','#bae6fd'],['#f59e0b','#fde68a'],['#ec4899','#fbcfe8'],['#8b5cf6','#ddd6fe'],['#ef4444','#fecaca'],['#14b8a6','#99f6e4']];
+const hsh=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))>>>0;return h};
+function lecArt(name){const n=String(name||''),k=KW.find(x=>x[0].test(n)),em=k?k[1]:'📘',g=GR[hsh(n)%GR.length],num=(n.match(/\\d+/)||[''])[0],uid='g'+hsh(n);
+ return `<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g[1]}"/><stop offset="1" stop-color="${g[0]}"/></linearGradient></defs><rect width="200" height="140" fill="url(#${uid})"/><circle cx="168" cy="26" r="46" fill="#fff" opacity=".22"/><circle cx="26" cy="128" r="54" fill="#fff" opacity=".18"/><rect x="40" y="94" width="120" height="8" rx="4" fill="#fff" opacity=".5"/><rect x="62" y="110" width="76" height="8" rx="4" fill="#fff" opacity=".35"/><text x="100" y="78" font-size="54" text-anchor="middle">${em}</text>${num?`<text x="18" y="30" font-size="22" font-weight="900" fill="#fff" opacity=".95">${esc(num)}</text>`:''}</svg>`}
+const imgUrls={};
+function lecImg(l){const b=l.img;if(b instanceof Blob){if(!imgUrls[l.id])imgUrls[l.id]=URL.createObjectURL(b);return `<img alt="" src="${imgUrls[l.id]}">`}return lecArt(l.name)}
+const typeLab=l=>/pdf/.test(l.type||'')?'PDF':/image/.test(l.type||'')?'صورة':(l.text?'نص':'ملف');
+function lecCards(sel){const L=lecList();if(!L.length)return '';
+ return `<div class="hang"><div class="row"><div class="str"></div>${L.map(l=>`<div class="pol${sel&&S.sel.has(l.id)?' sel':''}" tabindex="0" ${sel?`onclick="pickLec('${l.id}',this)"`:`onclick="lecGo('${l.id}')"`}><span class="ph">${lecImg(l)}</span><b>${esc(l.name)}</b><small>${typeLab(l)}</small>${sel?'':`<div class="acts2"><button class="op" onclick="event.stopPropagation();lecGo('${l.id}')">افتح</button>${S.local?`<button title="صورة" onclick="event.stopPropagation();photoLec('${l.id}')">📷</button><button title="مسح" onclick="event.stopPropagation();delLec('${l.id}')">🗑</button>`:''}</div>`}</div>`).join('')}</div></div><input type="file" accept="image/*" id="lph" style="display:none" onchange="savePhoto(this)">`}
+const pickLec=(id,el)=>{tg(id);el.classList.toggle('sel')};
+let PH=null;const photoLec=id=>{PH=id;$('lph').value='';$('lph').click()};
+async function savePhoto(inp){const f=inp.files[0],l=S.lects.find(x=>x.id===PH);if(!f||!l)return;let b=f;try{b=await shrink(f)}catch(e){}
+ l.img=b;delete imgUrls[l.id];try{await idbTx('readwrite',st=>st.put({...l,img:b}))}catch(e){S.msg='مش قادر أحفظ الصورة'}render()}
+
+
+const lecGo=id=>{S.cur=id;go('lec')};
+const optArt=(em,i)=>{const g=GR[i%GR.length],u='o'+i;return `<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g[1]}"/><stop offset="1" stop-color="${g[0]}"/></linearGradient></defs><rect width="200" height="140" fill="url(#${u})"/><circle cx="170" cy="24" r="44" fill="#fff" opacity=".22"/><circle cx="24" cy="130" r="52" fill="#fff" opacity=".18"/><text x="100" y="88" font-size="62" text-anchor="middle">${em}</text></svg>`};
+async function lecAI(kind){const l=S.lects.find(x=>x.id===S.cur);if(!l||S.busy)return;const er=$('er'),bs=$('bs');er.textContent='';
+ const ctx=(l.text||'').slice(0,20000),imgs=[];if(l.blob&&!ctx&&/pdf|image/.test(l.type||'')&&l.blob.size<6e6)imgs.push(l.blob);
+ if(!ctx&&!imgs.length){er.textContent='المحاضرة دي مفيهاش نص أقدر أقراه. ارفعها كـ txt أو PDF أو صورة.';return}
+ const goal={explain:'اشرح المحاضرة دي زي مدرس واقف قدام السبورة بالعامية المصرية، فكرة فكرة، بأمثلة بسيطة.',anim:'اشرح المحاضرة دي زي مدرس واقف قدام السبورة بالعامية المصرية، فكرة فكرة، بأمثلة بسيطة.',sum:'لخّص المحاضرة دي في نقاط مركزة بالعامية المصرية، كل نقطة خطوة، وركّز على اللي بيجي في الامتحان.'}[kind];
+ const p=`إنت مدرس مصري شاطر بتشرح لطلبة الفرقة الرابعة نظم ومعلومات. المادة: ${S.subj||''}. المحاضرة: ${l.name}.
+${ctx?'نص المحاضرة: '+ctx:'المحاضرة في الملف المرفق.'}
+${goal}
+كل خطوة فيها: title قصير، say = الكلام اللي المدرس هيقوله بصوته (جملة لـ 3 جمل قصيرة وواضحة من غير رموز ولا معادلات)، board = اللي القلم هيكتبه بخط الإيد في الخطوة دي (سطور قصيرة، كل سطر لوحده). ابدأ بخطوة ترحيب وخلّص بخطوة نصيحة. في review اكتب الحاجات اللي لازم الطالب يرجع يذاكرها.
+رجّع JSON فقط: {"solution_present":true,"question":"","missing":"","concept":"الفكرة في جملتين","steps":[{"title":"","say":"","board":""}],"review":[""]}`;
+ S.busy=true;bs.textContent='⏳ بجهّز...';
+ try{const r=await S.sample.json(p,imgs.length?{images:imgs,modelTier:'complex'}:{modelTier:'complex'});S.steps=r;S.mode=kind==='anim'?'anim':'text';showSteps2();$('out').scrollIntoView({behavior:'smooth'})}
+ catch(e){er.textContent=e.code==='not_granted'?'لازم تحط مفتاح Gemini الأول.':'حصلت مشكلة: '+(e&&e.message||e)}
+ S.busy=false;bs.textContent=''}
+const lecHard=()=>{S.sel.clear();S.sel.add(S.cur);go('hard')};
+
 function render(){
  const v=S.view;
  if(v==='term'){
@@ -125,11 +188,16 @@ function render(){
   <label>اسم المحاضرة</label><input id="ln" placeholder="مثال: محاضرة 3 – الفصل الثاني">
   <label>الملف (PDF / صورة / نص)</label><input type="file" id="lf">
   <button class="b g" onclick="upLec()" ${S.busy?'disabled':''}>${S.busy?'جاري الرفع...':'رفع'}</button><p class="err">${esc(S.msg)}</p></div>
-  <div class="card"><h3>المحاضرات المرفوعة</h3>${S.subj?(lecList().map(l=>`<div class="lec">📄 <span style="flex:1">${esc(l.name)}</span><button class="b o" onclick="openLec('${l.id}')">فتح</button>${S.local?`<button class="b o" onclick="delLec('${l.id}')">🗑</button>`:''}</div>`).join('')||'<p class="mu">مفيش محاضرات للمادة دي لسه.</p>'):'<p class="mu">اختار مادة.</p>'}
-  ${S.cfg.drive?`<a class="b o" href="${esc(S.cfg.drive)}" target="_blank" rel="noopener">فتح الدرايف الأساسي</a>`:''}</div>`;return}
+  <div class="card"><h3>المحاضرات المرفوعة</h3>${S.subj?(lecList().length?'':'<p class="mu">مفيش محاضرات للمادة دي لسه.</p>'):'<p class="mu">اختار مادة.</p>'}
+  ${S.cfg.drive?`<a class="b o" href="${esc(S.cfg.drive)}" target="_blank" rel="noopener">فتح الدرايف الأساسي</a>`:''}</div>${S.subj?lecCards(false):''}`;return}
+
+ if(v==='lec'){const l=S.lects.find(x=>x.id===S.cur);if(!l){go('upload');return}
+  const opts=[['📖','افتح الملف','openLec'],['🧠','اشرح المحاضرة',"lecAI('explain')"],['🎬','أنيميشن الشرح',"lecAI('anim')"],['📝','ملخص ونقاط مراجعة',"lecAI('sum')"],['🧩','سؤال صعب من المحاضرة','lecHard()']];
+  const cards=opts.map((o,i)=>`<button class="pol" onclick="${o[2]==='openLec'?`openLec('${l.id}')`:o[2]}"><span class="ph">${optArt(o[0],i+1)}</span><b>${o[1]}</b></button>`).join('');
+  app.innerHTML=`<button class="back" onclick="go('upload')">→ المحاضرات</button><div class="hero"><h2>📄 ${esc(l.name)}</h2><p>${esc(S.subj||'')} · ${typeLab(l)}</p></div><div class="hang"><div class="row"><div class="str"></div>${cards}</div></div><p class="mu" id="bs"></p><p class="err" id="er"></p><div id="out"></div>`;return}
  if(v==='hard'){
   const zone=(k,t,h)=>`<div class='card'><h3>${t}</h3><p class='mu'>${h}</p><input type='file' accept='image/*' multiple id='fl${k}' style='display:none' onchange="addImgs('${k}',this)"><input type='file' accept='image/*' capture='environment' id='cm${k}' style='display:none' onchange="addImgs('${k}',this)"><button class='b o' onclick="$('fl${k}').click()">🖼️ اختار صور</button> <button class='b o' onclick="$('cm${k}').click()">📷 تصوير</button><div class='chips' id='th${k}'></div><textarea id='tx${k}' rows='2' placeholder='أو اكتبه هنا'></textarea></div>`;
-  app.innerHTML=back()+`<div class='card'><h3>🧩 عندك سؤال صعب؟</h3><label>المادة</label>${subjChips()}</div>`+(S.subj?`<div class='card'><label>اختار المحاضرات المتاحة اللي السؤال منها</label>${lecList().map(l=>`<label class='lec'><input type='checkbox' ${S.sel.has(l.id)?'checked':''} onchange="tg('${l.id}')"> ${esc(l.name)}</label>`).join('')||`<p class='mu'>هجاوب بناء على المحاضرات المرفوعة في الدرايف.</p>`}</div>`+zone('a','1) السؤال بالحل','ارفع السؤال ومعاه حله (صور كتير لو محتاج). هتأكد إن الحل اترفع معاك.')+zone('b','2) سؤال مشابه أو نفس السؤال','اللي عايزني أحله وأشرحه لك. لو سيبته فاضي هشرح نفس السؤال اللي فوق.')+`<div class='card'><button class='b g sv' onclick="solve('anim')">🎬 اشرحلي بالأنيميشن والصوت</button> <button class='b sv' onclick="solve('text')">📝 حلّلي بالنص</button><p class='mu' id='bs'></p><p class='err' id='er'></p></div>`:'')+`<div id='out'></div>`;
+  app.innerHTML=back()+`<div class='card'><h3>🧩 عندك سؤال صعب؟</h3><label>المادة</label>${subjChips()}</div>`+(S.subj?`<div class='card'><label>اختار المحاضرات المتاحة اللي السؤال منها</label>${lecList().length?`<p class='mu'>دوس على الكارت عشان تختاره ✓</p>`:`<p class='mu'>هجاوب بناء على المحاضرات المرفوعة في الدرايف.</p>`}</div>${lecCards(true)}<div style='display:none'></div>`+zone('a','1) السؤال بالحل','ارفع السؤال ومعاه حله (صور كتير لو محتاج). هتأكد إن الحل اترفع معاك.')+zone('b','2) سؤال مشابه أو نفس السؤال','اللي عايزني أحله وأشرحه لك. لو سيبته فاضي هشرح نفس السؤال اللي فوق.')+`<div class='card'><button class='b g sv' onclick="solve('anim')">🎬 اشرحلي بالأنيميشن والصوت</button> <button class='b sv' onclick="solve('text')">📝 حلّلي بالنص</button><p class='mu' id='bs'></p><p class='err' id='er'></p></div>`:'')+`<div id='out'></div>`;
   renTh('a');renTh('b');if(S.steps)showSteps2();return}
  if(v==='oldhard'){
   app.innerHTML=back()+`<div class="card"><h3>🧩 عندك سؤال صعب؟</h3><label>1) اختار المادة</label>${subjChips()}</div>`+
